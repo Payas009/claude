@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String?   @unique
+  displayName         String?
+  avatarUrl           String?
+  createdAt           DateTime  @default(now())
+  streakCount         Int       @default(0)
+  streakLastDate      String?
+  onboardingComplete  Boolean   @default(false)
+
+  interests     UserInterest[]
+  saves         Save[]
+  shares        Share[]
+  impressions   FeedImpression[]
+
+  @@map("users")
+}
+
+model Category {
+  id        Int     @id @default(autoincrement())
+  slug      String  @unique
+  label     String
+  iconName  String  @default("star")
+  colorHex  String  @default("#6B5EFF")
+  isPrimary Boolean @default(false)
+  sortOrder Int     @default(0)
+
+  contents  ContentItem[]
+  interests UserInterest[]
+
+  @@map("categories")
+}
+
+model UserInterest {
+  userId        String
+  categoryId    Int
+  declared      Boolean  @default(false)
+  affinityScore Float    @default(0.5)
+  updatedAt     DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@id([userId, categoryId])
+  @@map("user_interests")
+}
+
+model ContentItem {
+  id               String       @id @default(uuid())
+  categoryId       Int
+  cardType         String       // insight | explainer | myth_fact | context | perspective | daily_brief
+  title            String
+  summary          String
+  keyPhrase        String       @default("")
+  layers           Json         @default("[]")
+  trustScore       Float?
+  trustLabel       String?      // fact | analysis | perspective | debate | uncertain
+  sources          Json         @default("[]")
+  tags             String[]     @default([])
+  imageUrl         String?
+  gradientConfig   Json?
+  publishState     String       @default("draft")   // draft | review | published | archived
+  isEvergreen      Boolean      @default(false)
+  publishedAt      DateTime?
+  createdAt        DateTime     @default(now())
+
+  category    Category         @relation(fields: [categoryId], references: [id])
+  saves       Save[]
+  shares      Share[]
+  impressions FeedImpression[]
+
+  @@index([publishState, publishedAt])
+  @@index([categoryId, publishState])
+  @@map("content_items")
+}
+
+model Save {
+  userId    String
+  contentId String
+  savedAt   DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, contentId])
+  @@map("saves")
+}
+
+model Share {
+  id        String   @id @default(uuid())
+  userId    String
+  contentId String
+  platform  String
+  sharedAt  DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@map("shares")
+}
+
+model FeedImpression {
+  id          String   @id @default(uuid())
+  userId      String
+  contentId   String
+  sessionId   String
+  dwellMs     Int?
+  maxLayer    Int?
+  action      String?
+  impressedAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, impressedAt])
+  @@index([contentId, impressedAt])
+  @@map("feed_impressions")
+}
+
+model Source {
+  id          Int     @id @default(autoincrement())
+  name        String
+  url         String?
+  sourceType  String  // academic | journalism | official | aggregator
+  qualityTier Int     @default(3) // 1-5
+  biasLabel   String? // center | left | right | none | mixed
+  active      Boolean @default(true)
+
+  @@map("sources")
+}

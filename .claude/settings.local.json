@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p apps/api)",
+      "Bash(npm init *)",
+      "Bash(npm install *)",
+      "Bash(npx @nestjs/cli new apps/api --package-manager pnpm --skip-git --strict --no-interactive)"
+    ]
+  }
+}
